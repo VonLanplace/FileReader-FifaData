@@ -2,7 +2,7 @@ package model.lists;
 
 import model.nodes.Node;
 
-public class Pilha<T extends Comparable<T>> {
+public class Pilha<T> {
 
 	private Node<T> first;
 	private int size;

@@ -7,6 +7,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 
+import model.Player;
 import model.lists.List;
 import model.lists.Pilha;
 import model.nodes.Node;
@@ -18,7 +19,7 @@ public class FifaController implements IFifaController {
 	}
 
 	@Override
-	public Pilha<String> empilhaBrasileiros(String caminho, String nome) throws FileNotFoundException, IOException {
+	public Pilha<Player> empilhaBrasileiros(String caminho, String nome) throws FileNotFoundException, IOException {
 
 		File directory = new File(caminho);
 		if (!directory.exists())
@@ -30,7 +31,7 @@ public class FifaController implements IFifaController {
 
 		try {
 
-			Pilha<String> stack = new Pilha<String>();
+			Pilha<Player> stack = new Pilha<Player>();
 			FileInputStream fileInputStream = new FileInputStream(file);
 			InputStreamReader inputStreamReader = new InputStreamReader(fileInputStream);
 			BufferedReader bufferedReader = new BufferedReader(inputStreamReader);
@@ -39,8 +40,13 @@ public class FifaController implements IFifaController {
 
 			while (line != null) {
 				String[] content = line.split(",");
-				if (content[5].contains("Brazil"))
-					stack.push(line);
+				if (content[5].contains("Brazil")) {
+					Player player = new Player();
+					player.setName(content[2]);
+					player.setAge(Integer.parseInt(content[3]));
+					player.setOverall(Integer.parseInt(content[7]));
+					stack.push(player);
+				}
 				line = bufferedReader.readLine();
 			}
 
@@ -56,56 +62,45 @@ public class FifaController implements IFifaController {
 	}
 
 	@Override
-	public void desmpilhaBonsBrasileiros(Pilha<String> pilha) throws IOException {
-		if (pilha.getSize() <= 0)
+	public void desmpilhaBonsBrasileiros(Pilha<Player> stack) throws IOException {
+		if (stack.getSize() <= 0)
 			throw new IOException("The list is empty");
 
-		// TODO
-		int linesQtd = 0;
-
-		List<String> names = new List<String>();
-		int namesMaxLength = 0;
-
-		List<String> overalls = new List<String>();
-		int overallsMaxLength = 0;
-
-		while (pilha.getFirst() != null) {
-			String[] line = pilha.pull().split(",");
-
-			if (Integer.parseInt(line[7]) > 80) {
-				names.addLast(line[2]);
-				if (line[2].length() > namesMaxLength)
-					namesMaxLength = line[2].length();
-
-				overalls.addLast(line[7]);
-				if (line[7].length() > overallsMaxLength)
-					overallsMaxLength = line[7].length();
-
-				linesQtd++;
+		Pilha<Player> newStack = new Pilha<Player>();
+		int namesMaxSize = 0;
+		while (stack.getFirst() != null) {
+			Player player = stack.pull();
+			if (player.getOverall() > 80) {
+				newStack.push(player);
+				if (player.getName().length() > namesMaxSize)
+					namesMaxSize = player.getName().length();
 			}
 		}
 
+		while (newStack.getFirst() != null) {
+			Player player = newStack.pull();
+			stack.push(player);
+		}
+
+		printPlayers(stack, namesMaxSize);
+	}
+
+	private void printPlayers(Pilha<Player> stack, int namesMaxSize) {
 		StringBuffer text = new StringBuffer();
-		for (int i = 0; i < linesQtd; i++) {
-			text.append("Name: ").append(names.getFirst());
-			for (int j = names.getFirst().length(); j < namesMaxLength; j++) {
+		while (stack.getSize() != 0) {
+			Player player = stack.pull();
+			text.append("Name: ").append(player.getName());
+			for (int i = player.getName().length(); i < namesMaxSize; i++)
 				text.append(" ");
-			}
-			names.removeFirst();
 
-			text.append(" - Overalls: ").append(overalls.getFirst());
-			for (int j = overalls.getFirst().length(); j < overallsMaxLength; j++) {
-				text.append(" ");
-			}
-			overalls.removeFirst();
-
+			text.append(" | Overall: ").append(String.format("%3d", player.getOverall()));
 			text.append("\r\n");
 		}
-		System.out.println(text.toString());
+		System.out.println(text);
 	}
 
 	@Override
-	public List<String> listaRevelacoes(String caminho, String nome) throws FileNotFoundException, IOException {
+	public List<Player> listaRevelacoes(String caminho, String nome) throws FileNotFoundException, IOException {
 
 		File directory = new File(caminho);
 		if (!directory.exists())
@@ -117,7 +112,7 @@ public class FifaController implements IFifaController {
 
 		try {
 
-			List<String> list = new List<String>();
+			List<Player> list = new List<Player>();
 			FileInputStream fileInputStream = new FileInputStream(file);
 			InputStreamReader inputStreamReader = new InputStreamReader(fileInputStream);
 			BufferedReader bufferedReader = new BufferedReader(inputStreamReader);
@@ -126,8 +121,13 @@ public class FifaController implements IFifaController {
 
 			while (line != null) {
 				String[] content = line.split(",");
-				if (Integer.parseInt(content[3]) <= 20)
-					list.addFirst(line);
+				if (Integer.parseInt(content[3]) <= 20) {
+					Player player = new Player();
+					player.setName(content[2]);
+					player.setAge(Integer.parseInt(content[3]));
+					player.setOverall(Integer.parseInt(content[7]));
+					list.addFirst(player);
+				}
 				line = bufferedReader.readLine();
 			}
 
@@ -143,66 +143,40 @@ public class FifaController implements IFifaController {
 	}
 
 	@Override
-	public void buscaListaBonsJovens(List<String> list) throws IOException {
+	public void buscaListaBonsJovens(List<Player> list) throws IOException {
 		if (list.getSize() <= 0)
 			throw new IOException("The list is empty");
 
-		// TODO
-		int linesQtd = 0;
-
-		List<String> names = new List<String>();
-		int namesMaxLength = 0;
-
-		List<String> ages = new List<String>();
-		int agesMaxLength = 0;
-
-		List<String> overalls = new List<String>();
-		int overallsMaxLength = 0;
-
-		Node<String> buffer = list.getFirstNode();
-		while (buffer != null) {
-			String[] line = buffer.getContent().split(",");
-			buffer = buffer.getNext();
-
-			if (Integer.parseInt(line[7]) > 80 && Integer.parseInt(line[3]) <= 20) {
-				names.addLast(line[2]);
-				if (line[2].length() > namesMaxLength)
-					namesMaxLength = line[2].length();
-
-				ages.addLast(line[3]);
-				if (line[3].length() > agesMaxLength)
-					agesMaxLength = line[3].length();
-
-				overalls.addLast(line[7]);
-				if (line[7].length() > overallsMaxLength)
-					overallsMaxLength = line[7].length();
-
-				linesQtd++;
+		List<Player> newList = new List<Player>();
+		int namesMaxSize = 0;
+		for (int i = 0; i < list.getSize(); i++) {
+			Player player = list.get(i);
+			if (player.getAge() <= 20 && player.getOverall() > 80) {
+				newList.addFirst(player);
+				if (player.getName().length() >= namesMaxSize)
+					namesMaxSize = player.getName().length();
 			}
 		}
-
-		StringBuffer text = new StringBuffer();
-		for (int i = 0; i < linesQtd; i++) {
-			text.append("Name: ").append(names.getFirst());
-			for (int j = names.getFirst().length(); j < namesMaxLength; j++) {
-				text.append(" ");
-			}
-			names.removeFirst();
-
-			text.append(" - Age: ").append(ages.getFirst());
-			for (int j = ages.getFirst().length(); j < agesMaxLength; j++) {
-				text.append(" ");
-			}
-			ages.removeFirst();
-
-			text.append(" - Overalls: ").append(overalls.getFirst());
-			for (int j = overalls.getFirst().length(); j < overallsMaxLength; j++) {
-				text.append(" ");
-			}
-			overalls.removeFirst();
-
-			text.append("\r\n");
-		}
-		System.out.println(text.toString());
+		printPlayers(newList, namesMaxSize);
 	}
+
+	private void printPlayers(List<Player> list, int namesMaxSize) {
+		StringBuffer text = new StringBuffer();
+		Node<Player> buffer = list.getFirstNode();
+		while (buffer != null) {
+			Player player = buffer.getContent();
+
+			text.append("Name: ").append(player.getName());
+			for (int i = player.getName().length(); i < namesMaxSize; i++)
+				text.append(" ");
+
+			text.append(" | Age: ").append(String.format("%3d", player.getAge()));
+			text.append(" | Overall: ").append(String.format("%3d", player.getOverall()));
+			text.append("\r\n");
+
+			buffer = buffer.getNext();
+		}
+		System.out.println(text);
+	}
+
 }

@@ -4,6 +4,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 
 import controller.FifaController;
+import model.Player;
 import model.lists.List;
 import model.lists.Pilha;
 
@@ -14,13 +15,13 @@ public class Main {
 		String fileName = "FifaData.csv";
 
 		try {
-			Pilha<String> pilha = controller.empilhaBrasileiros(filePath, fileName);
+			Pilha<Player> pilha = controller.empilhaBrasileiros(filePath, fileName);
 			System.err.println("Pilha criada!\n\r");
 
 			controller.desmpilhaBonsBrasileiros(pilha);
 			System.err.println("Pilha lida!\r\n");
 
-			List<String> lista = controller.listaRevelacoes(filePath, fileName);
+			List<Player> lista = controller.listaRevelacoes(filePath, fileName);
 			System.err.println("Lista criada!\r\n");
 
 			controller.buscaListaBonsJovens(lista);
